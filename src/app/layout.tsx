@@ -7,8 +7,8 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: "Hermy HQ",
-  description: "Your command center",
+  title: "ERGO HQ",
+  description: "Mission control for ERGO BOX + AI job search",
 };
 
 export const viewport: Viewport = {

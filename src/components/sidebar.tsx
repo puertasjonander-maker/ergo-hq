@@ -5,17 +5,12 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import {
   Home,
-  Twitter,
-  Play,
-  Bot,
-  Lightbulb,
-  Flower2,
-  FileText,
-  ClipboardList,
-  HeartPulse,
+  Inbox,
   Cpu,
+  ClipboardList,
   BookOpen,
-  Workflow,
+  GitBranch,
+  Briefcase,
   Menu,
   X,
 } from "lucide-react";
@@ -24,44 +19,34 @@ const navGroups = [
   {
     name: "Overview",
     items: [
-      { href: "/", label: "Dashboard", icon: Home },
+      { href: "/", label: "Home", icon: Home },
+      { href: "/approvals", label: "Approvals", icon: Inbox },
       { href: "/hermes", label: "Hermes", icon: Cpu },
       { href: "/tasks", label: "Tasks", icon: ClipboardList },
     ],
   },
   {
-    name: "Content",
+    name: "Pipelines",
     items: [
-      { href: "/x", label: "X", icon: Twitter },
-      { href: "/content-os", label: "Pipeline", icon: Workflow },
-      { href: "/articles", label: "Articles", icon: FileText },
-      { href: "/youtube", label: "YouTube", icon: Play },
-    ],
-  },
-  {
-    name: "Data",
-    items: [
-      { href: "/client-pulse", label: "Client Pulse", icon: HeartPulse },
+      { href: "/outreach", label: "Outreach", icon: GitBranch },
+      { href: "/jobs", label: "Jobs", icon: Briefcase },
     ],
   },
   {
     name: "System",
     items: [
-      { href: "/agents", label: "Agents", icon: Bot },
-      { href: "/memory-wiki", label: "Memory Wiki", icon: BookOpen },
-      { href: "/ideas", label: "Ideas", icon: Lightbulb },
-      { href: "/garden", label: "Garden", icon: Flower2 },
+      { href: "/memory-wiki", label: "Memory", icon: BookOpen },
     ],
   },
 ];
 
 // Mobile tab bar - only show the 5 most important
 const mobileTabsRaw = [
-  { href: "/", label: "Dashboard", icon: Home },
-  { href: "/x", label: "X", icon: Twitter },
-  { href: "/youtube", label: "YouTube", icon: Play },
-  { href: "/ideas", label: "Ideas", icon: Lightbulb },
-  { href: "/agents", label: "Agents", icon: Bot },
+  { href: "/", label: "Home", icon: Home },
+  { href: "/hermes", label: "Hermes", icon: Cpu },
+  { href: "/tasks", label: "Tasks", icon: ClipboardList },
+  { href: "/outreach", label: "Outreach", icon: GitBranch },
+  { href: "/jobs", label: "Jobs", icon: Briefcase },
 ];
 
 export function Sidebar() {
@@ -86,9 +71,9 @@ export function Sidebar() {
   const Logo = () => (
     <div className="flex items-center gap-2.5">
       <div className="w-8 h-8 rounded-[10px] bg-[var(--text)] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
-        <span className="text-[#0a0b0d] font-bold text-[13px] tracking-tight">H</span>
+        <span className="text-[#0a0b0d] font-bold text-[13px] tracking-tight">E</span>
       </div>
-      <span className="font-semibold text-[var(--text)] tracking-[-0.01em] text-[15px]">Hermy HQ</span>
+      <span className="font-semibold text-[var(--text)] tracking-[-0.01em] text-[15px]">ERGO HQ</span>
     </div>
   );
 
@@ -191,23 +176,6 @@ export function Sidebar() {
                           />
                           <span className="text-[13.5px] font-medium">{item.label}</span>
                         </Link>
-                        {"anchors" in group &&
-                          isActive &&
-                          (group as { anchors?: { href: string; label: string }[] }).anchors && (
-                            <div className="ml-[26px] mt-0.5 space-y-0.5 border-l border-[var(--line)] pl-3">
-                              {(group as { anchors: { href: string; label: string }[] }).anchors.map(
-                                (a) => (
-                                  <a
-                                    key={a.href}
-                                    href={a.href}
-                                    className="block text-[12px] text-[var(--text-3)] hover:text-[var(--text-2)] py-1 transition-colors"
-                                  >
-                                    {a.label}
-                                  </a>
-                                )
-                              )}
-                            </div>
-                          )}
                       </div>
                     );
                   })}

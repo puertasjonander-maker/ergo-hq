@@ -1,8 +1,9 @@
 "use client";
 
 /* ───────────────────────────────────────────────────────────
-   Hermy HQ · Command Palette (⌘K / Ctrl-K)
-   Globally mounted. Fuzzy nav + dispatch-to-Hermes fallback.
+   ERGO HQ · Command Palette (⌘K / Ctrl-K)
+   Globally mounted. Fuzzy nav + dispatch-to-Hermes fallback +
+   quick-dispatch templates (plain prompt starters).
    Calm Luxury tokens, no external deps beyond lucide-react.
    ─────────────────────────────────────────────────────────── */
 
@@ -10,18 +11,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
-  Twitter,
-  FileText,
-  Youtube,
+  Inbox,
   Activity,
   Bot,
-  Lightbulb,
-  Sprout,
   ListChecks,
   Sparkles,
   CornerDownLeft,
   Search,
   Check,
+  GitBranch,
+  Briefcase,
+  BookOpen,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,20 +33,28 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "X", href: "/x", icon: Twitter },
-  { label: "Articles", href: "/articles", icon: FileText },
-  { label: "YouTube", href: "/youtube", icon: Youtube },
-  { label: "Client Pulse", href: "/client-pulse", icon: Activity },
-  { label: "Agents", href: "/agents", icon: Bot },
-  { label: "Ideas", href: "/ideas", icon: Lightbulb },
-  { label: "Garden", href: "/garden", icon: Sprout },
+  { label: "Home", href: "/", icon: LayoutDashboard },
+  { label: "Approvals", href: "/approvals", icon: Inbox },
+  { label: "Hermes", href: "/hermes", icon: Activity },
   { label: "Tasks", href: "/tasks", icon: ListChecks },
-  { label: "Hermes", href: "/hermes", icon: Sparkles },
+  { label: "Memory Wiki", href: "/memory-wiki", icon: BookOpen },
+  { label: "Outreach", href: "/outreach", icon: GitBranch },
+  { label: "Jobs", href: "/jobs", icon: Briefcase },
+  { label: "Agents", href: "/agents", icon: Bot },
+];
+
+// Quick-dispatch templates — plain prompt starters that send
+// a oneshot prompt straight to Hermes via /api/hermes/dispatch.
+const TEMPLATES: { label: string; prompt: string }[] = [
+  { label: "Outreach: new box", prompt: "Outreach: add a new box lead to the pipeline" },
+  { label: "Job: force-apply URL", prompt: "Job: force-apply this URL" },
+  { label: "IG: content idea", prompt: "IG: draft a content idea for Instagram" },
+  { label: "Budget: floor-tech PDF", prompt: "Budget: generate the floor-tech budget PDF" },
 ];
 
 type Row =
   | { kind: "nav"; item: NavItem }
+  | { kind: "template"; template: { label: string; prompt: string } }
   | { kind: "dispatch"; query: string };
 
 export function CommandPalette() {
@@ -99,10 +108,14 @@ export function CommandPalette() {
     );
   }, [query]);
 
-  // Build the flat row list. Dispatch shows as the last option whenever
-  // there's a query, or as the sole option when nothing matches nav.
+  // Build the flat row list. Templates show when there's no query
+  // (they're the quick-start rail); dispatch is the fallback for
+  // anything typed that doesn't match nav.
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = navMatches.map((item) => ({ kind: "nav", item }));
+    if (!query.trim()) {
+      out.push(...TEMPLATES.map((t) => ({ kind: "template" as const, template: t })));
+    }
     if (query.trim()) out.push({ kind: "dispatch", query: query.trim() });
     return out;
   }, [navMatches, query]);
@@ -117,7 +130,7 @@ export function CommandPalette() {
   const runDispatch = useCallback(async (q: string) => {
     // Route anything that acts on the outside world to the Approval Inbox
     // instead of running it immediately.
-    const sideEffecting = /\b(post|tweet|send|dm|message|reply|email|buy|purchase|order|pay|transfer|withdraw|deposit|trade|delete|remove|publish|schedule|book|cancel|unsubscribe)\b/i.test(q);
+    const sideEffecting = /\b(post|tweet|send|dm|message|reply|email|buy|purchase|order|pay|transfer|withdraw|deposit|trade|delete|remove|publish|schedule|book|cancel|unsubscribe|apply)\b/i.test(q);
     try {
       await fetch("/api/hermes/dispatch", {
         method: "POST",
@@ -137,10 +150,11 @@ export function CommandPalette() {
         router.push(row.item.href);
         return;
       }
-      // dispatch: confirm briefly, then jump to the Hermes page so you can
-      // watch it run in the Dispatches panel.
+      // dispatch (template or free-form): confirm briefly, then jump to the
+      // Hermes page so you can watch it run in the Dispatches panel.
+      const q = row.kind === "template" ? row.template.prompt : row.query;
       setDispatched(true);
-      await runDispatch(row.query);
+      await runDispatch(q);
       setTimeout(() => { setOpen(false); router.push("/hermes"); }, 650);
     },
     [close, router, runDispatch],
@@ -179,6 +193,7 @@ export function CommandPalette() {
   if (!open) return null;
 
   const navRows = rows.filter((r) => r.kind === "nav") as Extract<Row, { kind: "nav" }>[];
+  const templateRows = rows.filter((r) => r.kind === "template") as Extract<Row, { kind: "template" }>[];
   const dispatchRow = rows.find((r) => r.kind === "dispatch") as
     | Extract<Row, { kind: "dispatch" }>
     | undefined;
@@ -235,6 +250,36 @@ export function CommandPalette() {
                     <span className="text-[var(--text)]">{r.item.label}</span>
                     <span className="num ml-auto text-[11px] text-[var(--text-4)]">
                       {r.item.href}
+                    </span>
+                  </PaletteRow>
+                );
+              })}
+            </div>
+          )}
+
+          {templateRows.length > 0 && (
+            <div className="px-2 pt-1">
+              <div className="eyebrow px-3 py-1.5">Quick dispatch</div>
+              {templateRows.map((r) => {
+                const idx = rows.indexOf(r);
+                return (
+                  <PaletteRow
+                    key={r.template.label}
+                    idx={idx}
+                    active={active === idx}
+                    onHover={() => setActive(idx)}
+                    onSelect={() => run(r)}
+                    icon={
+                      dispatched && active === idx ? (
+                        <Check className="w-4 h-4" style={{ color: "var(--up)" }} />
+                      ) : (
+                        <Zap className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                      )
+                    }
+                  >
+                    <span className="text-[var(--text)]">{r.template.label}</span>
+                    <span className="num ml-auto text-[11px] text-[var(--text-4)] truncate max-w-[200px]">
+                      {r.template.prompt}
                     </span>
                   </PaletteRow>
                 );
